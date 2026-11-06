@@ -39,6 +39,12 @@ access/refresh token이 다시 유효해지면 안 된다. 앱 사이에 같은 
 참조는 계정 BFF가 Comm에서 해석하고 공개 응답에서는 제거한다. 이메일은 요청과
 동의가 있고 현재 검증된 경우에만 제공한다.
 
+외부 앱의 pairwise sub는 Comm의 내부 연락처 소유자 ID와 다르다. 이메일이 승인된
+Core의 비공개 응답은 `email_subject_ref`로 실제 소유자를 전달하며 BFF는 이 값을
+조회에만 쓰고 `email_contact_ref`와 함께 공개 응답에서 제거한다. 이메일 scope를
+승인한 앱의 정확한 client ID는 Comm의 기존 `OIDC_EMAIL_CLIENT_IDS` 허용 목록에도
+추가해야 한다. 이 목록을 와일드카드로 바꾸거나 개발자 입력을 그대로 신뢰하지 않는다.
+
 외부 앱의 토큰 폐기, 연결 해제와 refresh token 재사용 대응은 해당 앱의 grant만
 폐기한다. 중앙 SSO 세션과 다른 앱은 유지한다. 반대로 중앙 계정·세션 폐기나
 앱 비활성화는 종속 grant를 사용할 수 없게 해야 한다.

@@ -56,6 +56,8 @@ oidc_external_developers:
     email: optional_verified_and_consented
     email_plaintext_owner: comm
     internal_contact_reference: bff_only_never_public_response
+    email_subject_ref: internal_contact_owner_bff_only_never_public_response
+    email_disclosure_client_gate: exact_reviewed_comm_client_allowlist
     profile: consented_display_name_only
     identity_is_money_authority: false
     private_client_key_browser_upload: forbidden
