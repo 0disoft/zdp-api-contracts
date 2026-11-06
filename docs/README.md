@@ -26,6 +26,7 @@
 | 두블룬 내부 승인 워크플로 구현·검증 상태 | `contracts/doubloon-approval-workflow.md` |
 | 공통 abuse challenge | `contracts/abuse-challenge.md` |
 | 웹 제품 OIDC 로그인 handoff | `contracts/oidc-product-session.md` |
+| 외부 개발자 로그인·앱 관리·사용자 동의 | `contracts/oidc-external-developers.md` |
 | OIDC client registry와 첨 staging runtime | `contracts/oidc-client-registry-and-runtime.md` |
 | 공통 귤 충전과 복귀 | `contracts/credit-purchase.md` |
 | 공통 고객 정책 레지스트리 | `contracts/customer-policy-registry.md` |

@@ -1,0 +1,72 @@
+oidc_external_developers:
+  schema_version: 1
+  status: implementation-profile-not-deployment-evidence
+  extends: oidc-product-session.yaml
+  authority: core_identity
+  application_type: confidential_server_side_web
+  registration_policy: authenticated_owner_then_explicit_operator_approval
+  client_authentication: private_key_jwt
+  signing_algorithm: RS256
+  response_type: code
+  pkce_method: S256
+  scopes: [openid, profile, email]
+  scope_policy: registered_and_explicitly_consented_scopes_only
+  subject_policy: stable_opaque_per_external_app_no_internal_account_identifier
+  endpoints:
+    management: {method: POST, path: /v1/auth/oidc/manage, audience: account_bff_private_binding}
+    private_userinfo: {method: POST, path: /v1/auth/oidc/userinfo, audience: account_bff_private_binding}
+    public_userinfo: {methods: [GET, POST], path: /oauth2/userinfo, authentication: bearer_access_token}
+  management_operations:
+    list_apps: {input: [], output: apps}
+    create_app:
+      input: [name, homepage_uri, privacy_uri, redirect_uris, public_jwks, scopes]
+      output: app
+    update_app:
+      input: [client_id, revision, name, homepage_uri, privacy_uri, redirect_uris, public_jwks, scopes]
+      output: app
+    disable_app: {input: [client_id, revision], output: app}
+    list_connections: {input: [], output: connections}
+    disconnect: {input: [client_id], output: disconnected}
+    review_authorization: {input: [authorization], output: reviewed_app_and_scopes}
+    grant_consent: {input: [authorization], output: consented}
+  authorization_fields:
+    - client_id
+    - redirect_uri
+    - response_type
+    - scope
+    - state
+    - nonce
+    - code_challenge
+    - code_challenge_method
+  managed_authority:
+    cookie: exactly_one_host_session_cookie
+    session_binding: edge_derived_hash_bound_to_exact_signed_body
+    owner: current_core_authenticated_subject
+    mutation_csrf: same_origin_post_and_session_bound_token
+    client_revision: compare_and_swap
+    activation: operator_only_with_review_evidence
+    security_configuration_change: disable_pending_reapproval_and_invalidate_old_grants
+  external_invalidation:
+    token_revoke: issuing_external_app_grants_only
+    disconnect: user_app_consent_and_its_grants_only
+    refresh_replay: external_app_grants_only
+    central_session_revoked: all_dependent_grants
+    app_disabled: all_app_grants
+  privacy:
+    email: optional_verified_and_consented
+    email_plaintext_owner: comm
+    internal_contact_reference: bff_only_never_public_response
+    profile: consented_display_name_only
+    identity_is_money_authority: false
+    private_client_key_browser_upload: forbidden
+  transport:
+    private_request_limit_bytes: 16384
+    management_response_limit_bytes: 131072
+    other_private_response_limit_bytes: 16384
+    timeout_seconds: 5
+    automatic_retries: false
+    cache_control: no-store
+  errors:
+    400: [invalid_request, invalid_client, access_denied, consent_required, revision_conflict]
+    401: [login_required, invalid_token]
+    503: [temporarily_unavailable]
