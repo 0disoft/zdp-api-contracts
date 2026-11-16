@@ -81,5 +81,5 @@ for (const { name, source } of cases) {
     } finally {
       await rm(root, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 }

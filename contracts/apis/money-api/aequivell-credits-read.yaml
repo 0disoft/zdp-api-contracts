@@ -1,0 +1,115 @@
+aequivell_credit_read_contract:
+  schema_version: 1
+  status: contract-only
+  runtime_status: default-disabled
+  permitted_environments: [local, staging]
+  base_url: null
+  owner_boundary: money
+  product_ref: aequivell
+  audience: aequivell-money
+  request_metadata: required_request_id_and_trace_id
+  idempotency_key_required: false
+  cache_control: no-store
+  routes: [entitlements, credits_balance, credits_status]
+
+schema_bundle:
+  service_id: money-api
+  owner_boundary: money
+  status: contract-only
+  purpose: define default-disabled Aequivell read requests without implying idempotency
+  common_envelope:
+    required_request_metadata: [request_id, trace_id]
+    required_response_metadata: [request_id, trace_id]
+    forbidden_payload_values:
+      - authorization_header
+      - cookie_header
+      - refresh_token_plaintext
+      - provider_secret
+      - raw_provider_error
+      - raw_customer_payload
+      - stack_trace
+      - screen_component_payload
+  schemas:
+    - id: AequivellReadEmptyRequest
+      kind: request
+      carries_secret_material: false
+      required_fields: []
+      properties: {}
+    - id: AequivellReadStatusRequest
+      kind: request
+      carries_secret_material: false
+      required_fields: [operation_ref]
+      properties:
+        operation_ref:
+          type: string
+    - id: AequivellEntitlementsResponse
+      kind: response
+      carries_secret_material: false
+      session_effect: none
+      required_fields: [product_ref, credential_ref, subject_ref, device_ref, checked_at, expires_at, features]
+      properties:
+        product_ref:
+          type: string
+          enum: [aequivell]
+        credential_ref:
+          type: string
+        subject_ref:
+          type: string
+        device_ref:
+          type: string
+        checked_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        features:
+          type: array
+          items:
+            type: object
+            required: [feature_ref, entitlement_ref, expires_at]
+            additional_properties: false
+            properties:
+              feature_ref:
+                type: string
+              entitlement_ref:
+                type: string
+              expires_at:
+                type: string
+                format: date-time
+    - id: AequivellCreditBalanceResponse
+      kind: response
+      carries_secret_material: false
+      session_effect: none
+      required_fields: [available_credit_unit, as_of]
+      properties:
+        available_credit_unit:
+          type: string
+        as_of:
+          type: string
+          format: date-time
+    - id: AequivellCreditHoldResponse
+      kind: response
+      carries_secret_material: false
+      session_effect: none
+      required_fields: [hold_ref, quote_ref, operation_ref, feature_ref, state, amount_credit_unit, expires_at]
+      optional_fields: [receipt_ref]
+      properties:
+        hold_ref:
+          type: string
+        quote_ref:
+          type: string
+        operation_ref:
+          type: string
+        feature_ref:
+          type: string
+        state:
+          type: string
+          enum: [active, captured, released, expired]
+        amount_credit_unit:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        receipt_ref:
+          type: string

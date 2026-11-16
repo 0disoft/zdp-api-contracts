@@ -20,6 +20,7 @@
 | breaking migration 문서 | `migrations/README.md` |
 | calculator contract | `contracts/calculator-contract.md` |
 | 데스크톱 제품 계정 연결 | `contracts/desktop-product-link.md` |
+| Aequivell 제품 자격 증명과 credits | `contracts/aequivell-product-credentials.md` |
 | 민감 행위 authorization receipt | `contracts/sensitive-action-authorization.md` |
 | Core 접근 판정 | `contracts/access-decision.md` |
 | 두블룬 테스트넷 승인 검증 | `contracts/doubloon-approval.md` |

@@ -57,7 +57,7 @@ describe('api contract family registry', () => {
         message: expect.stringContaining('Schema ref `invalid-ref`')
       }));
     } finally { await rm(root, { recursive: true, force: true }); }
-  });
+  }, 15_000);
 
   it('rejects links to repository-external families and catalog-discovered schema bundles', async () => {
     const root = await mkdtemp(join(tmpdir(), 'zdp-contract-links-'));

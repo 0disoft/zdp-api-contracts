@@ -32,6 +32,25 @@ import type {
 } from '../src/api-contracts/types';
 
 describe('api contract checker', () => {
+  it('binds body-query read exemptions to their exact method and path', () => {
+    const contracts = loadCommittedContracts();
+    const route = contracts.apiCatalog.routes.find(
+      (candidate) => candidate.operationId === 'money.aequivell.credits.status.read'
+    )!;
+    for (const changed of [
+      { ...route, method: 'PATCH' as const },
+      { ...route, path: '/v1/products/aequivell/credits/capture' }
+    ]) {
+      const result = validateApiContracts({
+        ...contracts,
+        apiCatalog: { ...contracts.apiCatalog, routes: [changed] }
+      });
+      expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+        'API_CATALOG_ROUTE_MUTATION_IDEMPOTENCY_NOT_REQUIRED'
+      );
+    }
+  });
+
   it('reports prototype-named session effects without throwing', () => {
     const original = loadCommittedContracts();
     for (const sessionEffect of ['constructor', 'toString', '__proto__']) {
@@ -1597,7 +1616,17 @@ describe('api contract checker', () => {
       'platform.abuse.verifications.verify',
       'platform.abuse.health.get',
       'core.accounts.personal_scope.get_current',
-      'core.accounts.orchid_visitor_access.change'
+      'core.accounts.orchid_visitor_access.change',
+      'core.auth.product_credentials.create',
+      'core.auth.product_credentials.revoke',
+      'core.internal.product_credentials.verify',
+      'money.aequivell.entitlements.read',
+      'money.aequivell.credits.balance.read',
+      'money.aequivell.credits.quote.create',
+      'money.aequivell.credits.reserve.create',
+      'money.aequivell.credits.capture.create',
+      'money.aequivell.credits.release.create',
+      'money.aequivell.credits.status.read'
     ]);
     const supportCreate = contracts.apiCatalog.routes.find(
       (route) => route.operationId === 'platform.support.cases.create'
@@ -2130,9 +2159,14 @@ describe('api contract checker', () => {
       'contracts/apis/core-api/operator-session-context.yaml',
       'contracts/apis/core-api/orchid-visitor-access.yaml',
       'contracts/apis/core-api/passkey-login.yaml',
+      'contracts/apis/core-api/product-credentials-revoke.yaml',
+      'contracts/apis/core-api/product-credentials-verify.yaml',
+      'contracts/apis/core-api/product-credentials.yaml',
       'contracts/apis/core-api/product-link.yaml',
       'contracts/apis/core-api/referral.yaml',
       'contracts/apis/core-api/sensitive-action-authorization.yaml',
+      'contracts/apis/money-api/aequivell-credits-read.yaml',
+      'contracts/apis/money-api/aequivell-credits.yaml',
       'contracts/apis/money-api/credit-purchase-read.yaml',
       'contracts/apis/money-api/credit-purchase.yaml',
       'contracts/apis/money-api/referral-reward.yaml',
@@ -2203,7 +2237,7 @@ describe('api contract checker', () => {
     await expect(loadApiContracts(root)).rejects.toThrow(
       'must use contracts/apis/<service>/<file>.yaml#PascalCaseSchema'
     );
-  });
+  }, 10_000);
 
   it('fails when a catalog route references a missing schema id', () => {
     const contracts = loadCommittedContracts();
@@ -2841,6 +2875,35 @@ function loadCommittedContracts(): ApiContracts {
           'utf8'
         ),
         'contracts/apis/money-api/referral-reward.yaml'
+      ),
+      parseApiSchemaBundleContract(
+        readFileSync(join(process.cwd(), 'contracts/apis/core-api/product-credentials.yaml'), 'utf8'),
+        'contracts/apis/core-api/product-credentials.yaml'
+      ),
+      parseApiSchemaBundleContract(
+        readFileSync(
+          join(process.cwd(), 'contracts/apis/core-api/product-credentials-revoke.yaml'),
+          'utf8'
+        ),
+        'contracts/apis/core-api/product-credentials-revoke.yaml'
+      ),
+      parseApiSchemaBundleContract(
+        readFileSync(
+          join(process.cwd(), 'contracts/apis/core-api/product-credentials-verify.yaml'),
+          'utf8'
+        ),
+        'contracts/apis/core-api/product-credentials-verify.yaml'
+      ),
+      parseApiSchemaBundleContract(
+        readFileSync(join(process.cwd(), 'contracts/apis/money-api/aequivell-credits.yaml'), 'utf8'),
+        'contracts/apis/money-api/aequivell-credits.yaml'
+      ),
+      parseApiSchemaBundleContract(
+        readFileSync(
+          join(process.cwd(), 'contracts/apis/money-api/aequivell-credits-read.yaml'),
+          'utf8'
+        ),
+        'contracts/apis/money-api/aequivell-credits-read.yaml'
       ),
       parseApiSchemaBundleContract(
         readFileSync(

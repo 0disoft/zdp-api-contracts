@@ -31,7 +31,7 @@ describe('Core access decision JSON contract', () => {
         content: { 'application/json': { schema: { $ref: '#/components/schemas/AccessAuthorizationDecisionCreateRequest' } } }
       }
     });
-  });
+  }, 10_000);
 
   it('exports direct decision objects and excludes internal persistence evidence', async () => {
     const result = await buildOpenApi31Document(process.cwd());

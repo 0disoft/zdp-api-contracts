@@ -30,6 +30,9 @@ agent-facing 문서에는 raw package command를 실행 권한처럼 적지 않�
 - service catalog compile source: root `service.yaml`, consumed by full-SHA-pinned `0disoft/service-catalog-generator` v0.5.11 in GitHub Actions
 - calculator contract sources: `contracts/calculators/catalog.yaml`, `contracts/calculators/conformance.yaml`
 - credit purchase sources: `contracts/apis/money-api/credit-purchase.yaml`, `contracts/apis/money-api/credit-purchase-read.yaml`
+- Aequivell product credential and credits sources:
+  `contracts/apis/core-api/product-credentials.yaml`,
+  `contracts/apis/money-api/aequivell-credits.yaml`
 
 ## Forbidden Value Checks
 
@@ -68,6 +71,12 @@ agent-facing 문서에는 raw package command를 실행 권한처럼 적지 않�
 - client 금액·통화·지급량, success redirect와 임의 return URL이 결제 권위로 승격되거나 return receipt가 재사용 가능한 bearer가 되지 않는지 확인한다.
 - provider payment evidence와 checkout completion evidence가 분리되고 ledger issuance 성공 전에는 `completed`를 허용하지 않는지 확인한다.
 - checkout/payment/credit issuance/return receipt enum이 Money 상태기와 일치하며 receipt 평문 비저장·SHA-256 digest·exact retry 정책이 유지되는지 확인한다.
+- Aequivell product credential이 승인된 unexpired product-link, S256 proof, 원래 correlation과 설치 identity에 묶이고 최대 900초·refresh 없음·plaintext 재발급 금지·hash-only 저장을 유지하는지 확인한다.
+- Aequivell verify가 Core service capability `product-credentials:verify`, Money-only private consumer와 current account/consent 재검증을 유지하고 receipt-to-bearer shortcut을 만들지 않는지 확인한다.
+- Money credits route가 매 요청 private Core verifier를 호출하고 Cookie/Origin/account session·client owner·amount·tenant claim을 받지 않으며 모든 응답이 no-store인지 확인한다.
+- Aequivell feature price와 grant provisioning이 비어 있어 fail-closed이고, 같은 operation이 두 번째 hold를 만들지 않으며 capture/release가 held amount를 canonical ledger에 transactionally 반영하는지 확인한다.
+- Aequivell `amount_credit_unit`이 decimal string이고 quote·hold·expiry replay 규칙과 additive unseeded persistence 경계가 유지되는지 확인한다.
+- Core credential `tenant_ref`를 identity/consent audit tenant로 유지하고 Money wallet tenant를 verified `personal_account_ref`에서 파생하며 두 tenant equality를 요구하지 않는지 확인한다.
 - 여러 제품 entry에서 client ID 중복, registry와 다른 environment, wildcard·credential·fragment URI, grant/response/PKCE drift와 평문 key material을 거부하는지 확인한다.
 - export plan이 generated artifact를 쓰거나 schema publish를 주장하지 않는지 확인한다.
 - package export map과 `files` whitelist가 README의 package surface 설명과 어긋나지 않는지 확인한다.
@@ -77,6 +86,8 @@ agent-facing 문서에는 raw package command를 실행 권한처럼 적지 않�
 - reviewed 계산기의 정밀도·반올림 정책과 공통 적합성 벡터가 같은 계약 버전을 유지하는지 확인한다.
 
 ## Version Impact
+
+2026-11-16 Aequivell 계약 추가 후 `bun run check`를 통과했다. TypeScript 검사, 30개 파일의 224개 테스트(1238 assertions), 계약 검사와 OpenAPI 검사를 포함한다. 복사·CLI 기반 검사의 제한 시간을 해당 사례에만 10/15초로 조정했으며, 조회 POST의 멱등 키 예외는 정확한 method·path·operation ID에만 적용되는지 확인했다. live endpoint·배포·실제 로그인·고객 차감은 검증하지 않았다.
 
 `package.json`이 package version source다. package files에 포함되는 README, package metadata, public export, contract source가 바뀌면 patch/minor/major 필요성을 판단한다.
 

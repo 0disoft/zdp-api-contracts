@@ -179,9 +179,18 @@ const SCHEMA_BUNDLE_COMPANION_ROOT_BY_FILE: Readonly<Record<string, string>> = {
   'contracts/apis/core-api/customer-policy-registry.yaml':
     'customer_policy_registry',
   'contracts/apis/core-api/product-link.yaml': 'product_link_handoff',
+  'contracts/apis/core-api/product-credentials.yaml':
+    'product_credential_contract',
+  'contracts/apis/core-api/product-credentials-revoke.yaml':
+    'product_credential_revoke_contract',
+  'contracts/apis/core-api/product-credentials-verify.yaml':
+    'product_credential_verify_contract',
   'contracts/apis/core-api/sensitive-action-authorization.yaml':
     'sensitive_action_authorization',
-  'contracts/apis/money-api/credit-purchase.yaml': 'credit_purchase'
+  'contracts/apis/money-api/credit-purchase.yaml': 'credit_purchase',
+  'contracts/apis/money-api/aequivell-credits.yaml': 'aequivell_credit_contract',
+  'contracts/apis/money-api/aequivell-credits-read.yaml':
+    'aequivell_credit_read_contract'
 };
 
 /**

@@ -24,11 +24,16 @@ sdk_generation_input:
     - contracts/apis/core-api/oidc-provider-runtime.yaml
     - contracts/apis/core-api/operator-session-context.yaml
     - contracts/apis/core-api/product-link.yaml
+    - contracts/apis/core-api/product-credentials.yaml
+    - contracts/apis/core-api/product-credentials-revoke.yaml
+    - contracts/apis/core-api/product-credentials-verify.yaml
     - contracts/apis/core-api/referral.yaml
     - contracts/apis/core-api/sensitive-action-authorization.yaml
     - contracts/apis/money-api/referral-reward.yaml
     - contracts/apis/money-api/credit-purchase.yaml
     - contracts/apis/money-api/credit-purchase-read.yaml
+    - contracts/apis/money-api/aequivell-credits.yaml
+    - contracts/apis/money-api/aequivell-credits-read.yaml
     - contracts/apis/support-api/intake.yaml
   generation_targets:
     - typescript

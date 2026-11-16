@@ -16,6 +16,7 @@ ZDP API 계약 저장소다. 초기 목적은 backend 구현보다 먼저 route 
 | SDK generation input | `docs/contracts/sdk-generation.md` |
 | calculator contract | `docs/contracts/calculator-contract.md` |
 | 데스크톱 제품 계정 연결 | `docs/contracts/desktop-product-link.md` |
+| Aequivell 제품 자격 증명과 credits | `docs/contracts/aequivell-product-credentials.md` |
 | 민감 행위 authorization receipt | `docs/contracts/sensitive-action-authorization.md` |
 | Core 접근 판정 | `docs/contracts/access-decision.md` |
 | 공통 abuse challenge | `docs/contracts/abuse-challenge.md` |

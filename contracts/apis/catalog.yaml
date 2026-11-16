@@ -1003,3 +1003,220 @@ routes:
     session_effect: none
     credential_policy: no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload
     error_codes: [authentication_failed, idempotency_conflict, invalid_request, invalid_request_metadata, policy_unavailable, provider_unavailable, visitor_access_conflict, visitor_access_revoked]
+  - operation_id: core.auth.product_credentials.create
+    service_id: core-api
+    resource: product_credential
+    action: create
+    method: POST
+    path: /v1/auth/product-credentials
+    success_statuses: [200]
+    request_schema_ref: contracts/apis/core-api/product-credentials.yaml#ProductCredentialIssueRequest
+    response_schema_ref: contracts/apis/core-api/product-credentials.yaml#ProductCredentialIssueResponse
+    auth_required: false
+    permission_check: core.identity.public_auth_entrypoint
+    audit_event: core.identity.product_credential.issued
+    idempotency: required_idempotency_key
+    owner_boundary: identity
+    tenant_boundary: pending_identity_or_organization
+    request_id_required: true
+    trace_id_required: true
+    session_effect: none
+    credential_policy: no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload
+    export_policy: product_scoped_contract_only_default_disabled
+    error_codes: [validation_failed, authentication_failed, authorization_pending, access_denied, challenge_expired, proof_verifier_mismatch, correlation_mismatch, consent_required, account_restricted, product_credentials_unavailable, idempotency_conflict]
+  - operation_id: core.auth.product_credentials.revoke
+    service_id: core-api
+    resource: product_credential
+    action: revoke
+    method: POST
+    path: /v1/auth/product-credentials/revoke
+    success_statuses: [200]
+    request_schema_ref: contracts/apis/core-api/product-credentials-revoke.yaml#ProductCredentialRevokeRequest
+    response_schema_ref: contracts/apis/core-api/product-credentials-revoke.yaml#ProductCredentialRevokeResponse
+    auth_required: true
+    permission_check: core.identity.product_credential.revoke_self
+    audit_event: core.identity.product_credential.revoked
+    idempotency: required_idempotency_key
+    owner_boundary: identity
+    tenant_boundary: personal_account
+    request_id_required: true
+    trace_id_required: true
+    session_effect: none
+    credential_policy: no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload
+    export_policy: product_scoped_contract_only_default_disabled
+    error_codes: [authentication_failed, account_restricted, product_credentials_unavailable, idempotency_conflict]
+  - operation_id: core.internal.product_credentials.verify
+    service_id: core-api
+    resource: product_credential_verification
+    action: verify
+    method: POST
+    path: /v1/internal/product-credentials/verify
+    success_statuses: [200]
+    request_schema_ref: contracts/apis/core-api/product-credentials-verify.yaml#ProductCredentialVerifyRequest
+    response_schema_ref: contracts/apis/core-api/product-credentials-verify.yaml#ProductCredentialVerifyResponse
+    auth_required: true
+    permission_check: core.service.product_credentials.verify
+    audit_event: core.identity.product_credential.verified
+    idempotency: not_required
+    owner_boundary: identity
+    tenant_boundary: personal_account
+    request_id_required: true
+    trace_id_required: true
+    session_effect: none
+    credential_policy: no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload
+    export_policy: internal_money_service_only_not_sdk_or_public_docs
+    error_codes: [validation_failed, authentication_failed, access_denied, product_credentials_unavailable, idempotency_conflict]
+  - operation_id: money.aequivell.entitlements.read
+    service_id: money-api
+    resource: aequivell_entitlements
+    action: read
+    method: POST
+    path: /v1/products/aequivell/entitlements
+    success_statuses: [200]
+    request_schema_ref: contracts/apis/money-api/aequivell-credits-read.yaml#AequivellReadEmptyRequest
+    response_schema_ref: contracts/apis/money-api/aequivell-credits-read.yaml#AequivellEntitlementsResponse
+    auth_required: true
+    permission_check: money.aequivell.entitlements.read
+    audit_event: money.aequivell.entitlements.read
+    idempotency: not_required
+    owner_boundary: money
+    tenant_boundary: personal_account
+    request_id_required: true
+    trace_id_required: true
+    session_effect: none
+    credential_policy: no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload
+    authorization_policy: opaque_product_token_verified_by_private_core_verifier_every_request
+    export_policy: product_scoped_contract_only_default_disabled
+    error_codes: [authentication_failed, validation_failed, scope_access_denied, entitlements_unavailable, idempotency_conflict]
+  - operation_id: money.aequivell.credits.balance.read
+    service_id: money-api
+    resource: aequivell_credit_balance
+    action: read
+    method: POST
+    path: /v1/products/aequivell/credits/balance
+    success_statuses: [200]
+    request_schema_ref: contracts/apis/money-api/aequivell-credits-read.yaml#AequivellReadEmptyRequest
+    response_schema_ref: contracts/apis/money-api/aequivell-credits-read.yaml#AequivellCreditBalanceResponse
+    auth_required: true
+    permission_check: money.aequivell.credits.balance.read
+    audit_event: money.aequivell.credits.balance.read
+    idempotency: not_required
+    owner_boundary: money
+    tenant_boundary: personal_account
+    request_id_required: true
+    trace_id_required: true
+    session_effect: none
+    credential_policy: no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload
+    authorization_policy: opaque_product_token_verified_by_private_core_verifier_every_request
+    export_policy: product_scoped_contract_only_default_disabled
+    error_codes: [authentication_failed, validation_failed, scope_access_denied, credits_unavailable, idempotency_conflict]
+  - operation_id: money.aequivell.credits.quote.create
+    service_id: money-api
+    resource: aequivell_credit_quote
+    action: create
+    method: POST
+    path: /v1/products/aequivell/credits/quote
+    success_statuses: [200]
+    request_schema_ref: contracts/apis/money-api/aequivell-credits.yaml#AequivellCreditQuoteRequest
+    response_schema_ref: contracts/apis/money-api/aequivell-credits.yaml#AequivellCreditQuoteResponse
+    auth_required: true
+    permission_check: money.aequivell.credits.quote.create
+    audit_event: money.aequivell.credits.quote.created
+    idempotency: required_idempotency_key
+    owner_boundary: money
+    tenant_boundary: personal_account
+    request_id_required: true
+    trace_id_required: true
+    session_effect: none
+    credential_policy: no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload
+    authorization_policy: opaque_product_token_verified_by_private_core_verifier_every_request
+    export_policy: product_scoped_contract_only_default_disabled
+    error_codes: [authentication_failed, validation_failed, scope_access_denied, entitlement_inactive, credit_price_unavailable, credits_unavailable, idempotency_conflict]
+  - operation_id: money.aequivell.credits.reserve.create
+    service_id: money-api
+    resource: aequivell_credit_reservation
+    action: create
+    method: POST
+    path: /v1/products/aequivell/credits/reserve
+    success_statuses: [200]
+    request_schema_ref: contracts/apis/money-api/aequivell-credits.yaml#AequivellCreditReserveRequest
+    response_schema_ref: contracts/apis/money-api/aequivell-credits.yaml#AequivellCreditMutationHoldResponse
+    auth_required: true
+    permission_check: money.aequivell.credits.reserve.create
+    audit_event: money.aequivell.credits.reserved
+    idempotency: required_idempotency_key
+    owner_boundary: money
+    tenant_boundary: personal_account
+    request_id_required: true
+    trace_id_required: true
+    session_effect: none
+    credential_policy: no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload
+    authorization_policy: opaque_product_token_verified_by_private_core_verifier_every_request
+    export_policy: product_scoped_contract_only_default_disabled
+    error_codes: [authentication_failed, validation_failed, scope_access_denied, credit_quote_not_found, credit_quote_expired, insufficient_credit, operation_already_reserved, credits_unavailable, idempotency_conflict]
+  - operation_id: money.aequivell.credits.capture.create
+    service_id: money-api
+    resource: aequivell_credit_capture
+    action: create
+    method: POST
+    path: /v1/products/aequivell/credits/capture
+    success_statuses: [200]
+    request_schema_ref: contracts/apis/money-api/aequivell-credits.yaml#AequivellCreditHoldReferenceRequest
+    response_schema_ref: contracts/apis/money-api/aequivell-credits.yaml#AequivellCreditMutationHoldResponse
+    auth_required: true
+    permission_check: money.aequivell.credits.capture.create
+    audit_event: money.aequivell.credits.captured
+    idempotency: required_idempotency_key
+    owner_boundary: money
+    tenant_boundary: personal_account
+    request_id_required: true
+    trace_id_required: true
+    session_effect: none
+    credential_policy: no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload
+    authorization_policy: opaque_product_token_verified_by_private_core_verifier_every_request
+    export_policy: product_scoped_contract_only_default_disabled
+    error_codes: [authentication_failed, validation_failed, scope_access_denied, credit_hold_not_found, credit_hold_expired, credit_hold_conflict, credits_unavailable, idempotency_conflict]
+  - operation_id: money.aequivell.credits.release.create
+    service_id: money-api
+    resource: aequivell_credit_release
+    action: create
+    method: POST
+    path: /v1/products/aequivell/credits/release
+    success_statuses: [200]
+    request_schema_ref: contracts/apis/money-api/aequivell-credits.yaml#AequivellCreditHoldReferenceRequest
+    response_schema_ref: contracts/apis/money-api/aequivell-credits.yaml#AequivellCreditMutationHoldResponse
+    auth_required: true
+    permission_check: money.aequivell.credits.release.create
+    audit_event: money.aequivell.credits.released
+    idempotency: required_idempotency_key
+    owner_boundary: money
+    tenant_boundary: personal_account
+    request_id_required: true
+    trace_id_required: true
+    session_effect: none
+    credential_policy: no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload
+    authorization_policy: opaque_product_token_verified_by_private_core_verifier_every_request
+    export_policy: product_scoped_contract_only_default_disabled
+    error_codes: [authentication_failed, validation_failed, scope_access_denied, credit_hold_not_found, credit_hold_expired, credit_hold_conflict, credits_unavailable, idempotency_conflict]
+  - operation_id: money.aequivell.credits.status.read
+    service_id: money-api
+    resource: aequivell_credit_operation_status
+    action: read
+    method: POST
+    path: /v1/products/aequivell/credits/status
+    success_statuses: [200]
+    request_schema_ref: contracts/apis/money-api/aequivell-credits-read.yaml#AequivellReadStatusRequest
+    response_schema_ref: contracts/apis/money-api/aequivell-credits-read.yaml#AequivellCreditHoldResponse
+    auth_required: true
+    permission_check: money.aequivell.credits.status.read
+    audit_event: money.aequivell.credits.status.read
+    idempotency: not_required
+    owner_boundary: money
+    tenant_boundary: personal_account
+    request_id_required: true
+    trace_id_required: true
+    session_effect: none
+    credential_policy: no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload
+    authorization_policy: opaque_product_token_verified_by_private_core_verifier_every_request
+    export_policy: product_scoped_contract_only_default_disabled
+    error_codes: [authentication_failed, validation_failed, scope_access_denied, not_found, credits_unavailable, idempotency_conflict]

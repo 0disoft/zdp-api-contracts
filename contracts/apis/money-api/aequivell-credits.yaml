@@ -1,0 +1,156 @@
+aequivell_credit_contract:
+  schema_version: 1
+  status: contract-only
+  owner_boundary: money
+  runtime_status: default-disabled
+  permitted_environments: [local, staging]
+  base_url: null
+  deployment_status: no_live_claim
+  product_ref: aequivell
+  audience: aequivell-money
+  credential_source: core_product_credential
+  authentication: opaque_product_bearer_each_request_verified_by_private_core_verifier
+  service_capability: product-credentials:verify
+  service_audience: core-api
+  service_consumer: money-api
+  request_credentials:
+    read: [product_bearer, request_id, trace_id]
+    mutation: [product_bearer, idempotency_key, request_id, trace_id]
+  forbidden_request_credentials: [cookie, origin, account_session, client_owner_claim, client_amount, client_tenant_claim]
+  core_tenant_ref_meaning: identity_and_consent_audit_tenant
+  wallet_tenant_derivation: verified_personal_account_ref_existing_customer_wallet_convention
+  caller_supplied_tenant_authoritative: false
+  require_core_tenant_equal_money_wallet_tenant: false
+  cache_control: no-store
+  error_body_fields: [code]
+  error_status_mapping:
+    400: strict_payload_validation
+    401: credential_authentication
+    403: entitlement_or_scope
+    404: absent_operation
+    409: replay_or_state_conflict
+    503: unavailable
+  scopes:
+    - aequivell:entitlements:read
+    - aequivell:credits:read
+    - aequivell:credits:reserve
+    - aequivell:credits:capture
+    - aequivell:credits:release
+  hold_states: [active, captured, released, expired]
+  terminal_hold_states: [captured, released, expired]
+  quote_policy: server_provisioned_feature_price_required_active_grant_no_client_price_or_count
+  price_provisioning: empty_fail_closed
+  grant_provisioning: empty_fail_closed
+  grant_policy: explicit_active_grant_required_fail_closed_when_empty
+  reservation_policy: one_unit_per_action_full_reservation_atomic_funds_block
+  settlement_policy: capture_or_release_full_held_amount_transactionally_in_canonical_money_ledger
+  expiry_policy: expired_active_hold_releases_full_reservation_without_final_spend
+  idempotency_policy: same_subject_product_operation_action_and_exact_payload_digest_replays
+  operation_allocation_policy: one_operation_may_own_at_most_one_hold
+  replay_verification_policy: verify_product_credential_before_every_request_including_idempotent_replay
+  lost_response_policy: reread_operation_status_before_retrying_a_mutation
+  verification_policy: token_hash_expiry_revocation_current_account_and_consent_required_no_receipt_bearer_shortcut
+  persistence_policy: additive_unseeded_product_work_tables_link_existing_money_truth_without_second_balance_ledger
+  seeded_grants: false
+  seeded_prices: false
+  migrated_balance_ledger: false
+  log_policy: no_raw_token_no_raw_error_no_customer_payload
+  forbidden_values:
+    - authorization_header
+    - cookie_header
+    - refresh_token_plaintext
+    - provider_secret
+    - raw_provider_error
+    - raw_customer_payload
+    - stack_trace
+    - screen_component_payload
+
+schema_bundle:
+  service_id: money-api
+  owner_boundary: money
+  status: contract-only
+  purpose: define default-disabled Aequivell Money mutation wire over canonical ledger truth
+  common_envelope:
+    required_request_metadata: [request_id, trace_id, idempotency_key]
+    required_response_metadata: [request_id, trace_id]
+    forbidden_payload_values:
+      - authorization_header
+      - cookie_header
+      - refresh_token_plaintext
+      - provider_secret
+      - raw_provider_error
+      - raw_customer_payload
+      - stack_trace
+      - screen_component_payload
+  schemas:
+    - id: AequivellCreditQuoteRequest
+      kind: request
+      carries_secret_material: false
+      required_fields: [feature_ref, operation_ref]
+      properties:
+        feature_ref:
+          type: string
+        operation_ref:
+          type: string
+    - id: AequivellCreditQuoteResponse
+      kind: response
+      carries_secret_material: false
+      session_effect: none
+      required_fields: [quote_ref, operation_ref, feature_ref, amount_credit_unit, policy_version, expires_at]
+      properties:
+        quote_ref:
+          type: string
+        operation_ref:
+          type: string
+        feature_ref:
+          type: string
+        amount_credit_unit:
+          type: string
+        policy_version:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    - id: AequivellCreditReserveRequest
+      kind: request
+      carries_secret_material: false
+      required_fields: [quote_ref, operation_ref]
+      properties:
+        quote_ref:
+          type: string
+        operation_ref:
+          type: string
+    - id: AequivellCreditHoldReferenceRequest
+      kind: request
+      carries_secret_material: false
+      required_fields: [hold_ref, operation_ref]
+      properties:
+        hold_ref:
+          type: string
+        operation_ref:
+          type: string
+    - id: AequivellCreditMutationHoldResponse
+      kind: response
+      carries_secret_material: false
+      session_effect: none
+      required_fields: [hold_ref, quote_ref, operation_ref, feature_ref, state, amount_credit_unit, expires_at]
+      optional_fields: [receipt_ref]
+      properties:
+        hold_ref:
+          type: string
+        quote_ref:
+          type: string
+        operation_ref:
+          type: string
+        feature_ref:
+          type: string
+        state:
+          type: string
+          enum: [active, captured, released, expired]
+        amount_credit_unit:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        receipt_ref:
+          type: string

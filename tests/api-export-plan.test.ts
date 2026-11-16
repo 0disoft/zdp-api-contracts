@@ -706,6 +706,14 @@ function loadCommittedContracts(): ApiContracts {
         ),
         'contracts/apis/money-api/credit-purchase.yaml'
       ),
+      ...['product-credentials.yaml','product-credentials-revoke.yaml','product-credentials-verify.yaml'].map(name => {
+        const file=`contracts/apis/core-api/${name}`;
+        return parseApiSchemaBundleContract(readFileSync(join(process.cwd(),file),'utf8'),file);
+      }),
+      ...['aequivell-credits.yaml','aequivell-credits-read.yaml'].map(name => {
+        const file=`contracts/apis/money-api/${name}`;
+        return parseApiSchemaBundleContract(readFileSync(join(process.cwd(),file),'utf8'),file);
+      }),
       parseApiSchemaBundleContract(
         readFileSync(
           join(process.cwd(), 'contracts', 'apis', 'support-api', 'intake.yaml'),

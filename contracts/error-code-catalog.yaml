@@ -61,12 +61,44 @@ error_code_catalog:
     http_status: 409
     owner_service_id: core-api
     user_visible: false
+  - code: credit_hold_conflict
+    http_status: 409
+    owner_service_id: money-api
+  - code: credit_hold_expired
+    http_status: 409
+    owner_service_id: money-api
+  - code: credit_hold_not_found
+    http_status: 404
+    owner_service_id: money-api
+  - code: credit_price_unavailable
+    http_status: 409
+    owner_service_id: money-api
+  - code: credit_quote_expired
+    http_status: 409
+    owner_service_id: money-api
+  - code: credit_quote_not_found
+    http_status: 404
+    owner_service_id: money-api
+  - code: credits_unavailable
+    http_status: 503
+    owner_service_id: money-api
+    retryable: true
+  - code: entitlement_inactive
+    http_status: 403
+    owner_service_id: money-api
+  - code: entitlements_unavailable
+    http_status: 503
+    owner_service_id: money-api
+    retryable: true
   - code: idempotency_conflict
     http_status: 409
     owner_service_id: shared
   - code: identity_conflict
     http_status: 409
     owner_service_id: core-api
+  - code: insufficient_credit
+    http_status: 409
+    owner_service_id: money-api
   - code: invalid_policy_resolution_request
     http_status: 400
     owner_service_id: core-api
@@ -89,6 +121,9 @@ error_code_catalog:
   - code: oauth_state_mismatch
     http_status: 400
     owner_service_id: core-api
+  - code: operation_already_reserved
+    http_status: 409
+    owner_service_id: money-api
   - code: operator_context_unavailable
     http_status: 503
     owner_service_id: core-api
@@ -133,6 +168,10 @@ error_code_catalog:
     owner_service_id: core-api
     retryable: true
   - code: policy_unavailable
+    http_status: 503
+    owner_service_id: core-api
+    retryable: true
+  - code: product_credentials_unavailable
     http_status: 503
     owner_service_id: core-api
     retryable: true
