@@ -1021,9 +1021,51 @@ routes:
     request_id_required: true
     trace_id_required: true
     session_effect: none
-    credential_policy: no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload
+    credential_policy: signed_body_secret_material_only_no_logs_no_authorization_or_cookie_header_payload
     export_policy: product_scoped_contract_only_default_disabled
     error_codes: [validation_failed, authentication_failed, authorization_pending, access_denied, challenge_expired, proof_verifier_mismatch, correlation_mismatch, consent_required, account_restricted, product_credentials_unavailable, idempotency_conflict]
+  - operation_id: core.auth.product_credentials.refresh
+    service_id: core-api
+    resource: product_credential_session
+    action: refresh
+    method: POST
+    path: /v1/auth/product-credentials/refresh
+    success_statuses: [200]
+    request_schema_ref: contracts/apis/core-api/product-credential-sessions.yaml#ProductCredentialRefreshRequest
+    response_schema_ref: contracts/apis/core-api/product-credential-sessions.yaml#ProductCredentialRefreshResponse
+    auth_required: true
+    permission_check: core.identity.product_credential.refresh_self
+    audit_event: core.identity.product_credential.refreshed
+    idempotency: required_idempotency_key
+    owner_boundary: identity
+    tenant_boundary: personal_account
+    request_id_required: true
+    trace_id_required: true
+    session_effect: refresh
+    credential_policy: signed_body_secret_material_only_no_logs_no_authorization_or_cookie_header_payload
+    export_policy: product_scoped_contract_only_default_disabled
+    error_codes: [validation_failed, authentication_failed, session_expired, session_compromised, account_restricted, consent_required, product_credentials_unavailable, idempotency_conflict]
+  - operation_id: core.auth.product_credentials.session_revoke
+    service_id: core-api
+    resource: product_credential_session
+    action: session_revoke
+    method: POST
+    path: /v1/auth/product-credentials/session-revoke
+    success_statuses: [200]
+    request_schema_ref: contracts/apis/core-api/product-credential-sessions.yaml#ProductCredentialSessionRevokeRequest
+    response_schema_ref: contracts/apis/core-api/product-credential-sessions.yaml#ProductCredentialSessionRevokeResponse
+    auth_required: true
+    permission_check: core.identity.product_credential.session_revoke_self
+    audit_event: core.identity.product_credential.session_revoked
+    idempotency: required_idempotency_key
+    owner_boundary: identity
+    tenant_boundary: personal_account
+    request_id_required: true
+    trace_id_required: true
+    session_effect: revoke
+    credential_policy: signed_body_secret_material_only_no_logs_no_authorization_or_cookie_header_payload
+    export_policy: product_scoped_contract_only_default_disabled
+    error_codes: [validation_failed, authentication_failed, session_expired, session_compromised, account_restricted, product_credentials_unavailable, idempotency_conflict]
   - operation_id: core.auth.product_credentials.revoke
     service_id: core-api
     resource: product_credential

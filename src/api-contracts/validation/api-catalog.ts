@@ -56,7 +56,8 @@ const POST_READ_WITHOUT_MUTATION_ROUTES: Readonly<Record<string, string>> = {
 };
 
 export const ALLOWED_CREDENTIAL_POLICIES = [
-  'no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload'
+  'no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload',
+  'signed_body_secret_material_only_no_logs_no_authorization_or_cookie_header_payload'
 ] as const;
 
 export const REQUIRED_CREDENTIAL_POLICY_PARTS = [
@@ -642,10 +643,13 @@ export function validateSecretMaterialDoesNotEcho(input: {
     return;
   }
 
-  for (const secretField of input.requestSchema.secretFields) {
+  for (const secretField of [...input.requestSchema.secretFields,
+    ...(input.requestSchema.conditionalSecretFields ?? [])]) {
     if (
-      input.responseSchema.requiredFields.includes(secretField) ||
-      input.responseSchema.optionalFields.includes(secretField)
+      !input.responseSchema.secretFields.includes(secretField) &&
+      !(input.responseSchema.conditionalSecretFields ?? []).includes(secretField) &&
+      (input.responseSchema.requiredFields.includes(secretField) ||
+        input.responseSchema.optionalFields.includes(secretField))
     ) {
       input.diagnostics.push({
         code: 'API_CATALOG_ROUTE_SECRET_FIELD_ECHOED',

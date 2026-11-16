@@ -18,6 +18,7 @@ type Schema = {
 
 const coreFile = 'contracts/apis/core-api/product-credentials.yaml';
 const coreRevokeFile = 'contracts/apis/core-api/product-credentials-revoke.yaml';
+const coreSessionsFile = 'contracts/apis/core-api/product-credential-sessions.yaml';
 const coreVerifyFile = 'contracts/apis/core-api/product-credentials-verify.yaml';
 const moneyFile = 'contracts/apis/money-api/aequivell-credits.yaml';
 const moneyReadFile = 'contracts/apis/money-api/aequivell-credits-read.yaml';
@@ -53,8 +54,11 @@ describe('Aequivell product credentials and credit wire', () => {
       product_ref: 'aequivell',
       audience: 'aequivell-money',
       token_ttl_seconds_max: 900,
-      refresh_token_supported: false,
-      expiry_requires_browser_relink: true,
+      refresh_token_supported: 'opt_in',
+      refresh_token_lifetime_max_seconds: 604800,
+      persist_session_default: false,
+      opt_out_response: 'exact_legacy_credential_fields',
+      opt_in_response: 'legacy_credential_fields_plus_refresh_pair',
       one_credential_per_challenge: true,
       replay_token_policy: 'never_regenerate_plaintext_for_unknown_or_replayed_issuance',
       receipt_to_bearer_shortcut: 'forbidden',
@@ -98,6 +102,20 @@ describe('Aequivell product credentials and credit wire', () => {
       'credential_ref', 'access_token', 'product_ref', 'audience',
       'device_ref', 'scopes', 'expires_at'
     ]);
+    expect(issue.optional_fields).toEqual(['refresh_token', 'refresh_expires_at']);
+    const issueRequest = schemaAt(coreFile, 'ProductCredentialIssueRequest');
+    expect(issueRequest.optional_fields).toEqual(['persist_session']);
+    const refresh = schemaAt(coreSessionsFile, 'ProductCredentialRefreshResponse');
+    expect(refresh.required_fields).toEqual([
+      'credential_ref', 'access_token', 'product_ref', 'audience', 'device_ref',
+      'scopes', 'expires_at', 'refresh_token', 'refresh_expires_at'
+    ]);
+    expect(schemaAt(coreSessionsFile, 'ProductCredentialRefreshRequest').required_fields)
+      .toEqual(['refresh_token', 'device_ref']);
+    expect(schemaAt(coreSessionsFile, 'ProductCredentialSessionRevokeRequest').required_fields)
+      .toEqual(['refresh_token', 'device_ref']);
+    expect(schemaAt(coreSessionsFile, 'ProductCredentialSessionRevokeResponse').required_fields)
+      .toEqual([]);
     const verify = schemaAt(coreVerifyFile, 'ProductCredentialVerifyResponse');
     expect(verify.required_fields).toEqual([
       'credential_ref', 'product_ref', 'audience', 'subject_ref',
@@ -108,6 +126,16 @@ describe('Aequivell product credentials and credit wire', () => {
 
     expect(routeAt('core.auth.product_credentials.create')).toMatchObject({
       method: 'POST', path: '/v1/auth/product-credentials', authRequired: false
+    });
+    expect(routeAt('core.auth.product_credentials.refresh')).toMatchObject({
+      method: 'POST', path: '/v1/auth/product-credentials/refresh',
+      sessionEffect: 'refresh', idempotency: 'required_idempotency_key',
+      requestSchemaRef: `${coreSessionsFile}#ProductCredentialRefreshRequest`
+    });
+    expect(routeAt('core.auth.product_credentials.session_revoke')).toMatchObject({
+      method: 'POST', path: '/v1/auth/product-credentials/session-revoke',
+      sessionEffect: 'revoke', idempotency: 'required_idempotency_key',
+      responseSchemaRef: `${coreSessionsFile}#ProductCredentialSessionRevokeResponse`
     });
     expect(routeAt('core.auth.product_credentials.revoke')).toMatchObject({
       method: 'POST', path: '/v1/auth/product-credentials/revoke',
@@ -202,7 +230,7 @@ describe('Aequivell product credentials and credit wire', () => {
   });
 
   it('loads all new schema bundles through the existing parser', () => {
-    for (const file of [coreFile, coreRevokeFile, coreVerifyFile, moneyFile, moneyReadFile]) {
+    for (const file of [coreFile, coreSessionsFile, coreRevokeFile, coreVerifyFile, moneyFile, moneyReadFile]) {
       const bundle = parseApiSchemaBundleContract(
         readFileSync(join(process.cwd(), file), 'utf8'), file
       );

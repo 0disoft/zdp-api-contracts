@@ -121,7 +121,7 @@ function parseSchemaDefinition(bundle, schema, rawSchema, diagnostics) {
         ...schema.requiredFields,
         ...schema.optionalFields
     ]);
-    for (const secretField of schema.secretFields) {
+    for (const secretField of [...schema.secretFields, ...(schema.conditionalSecretFields ?? [])]) {
         if (!declaredFields.includes(secretField)) {
             diagnostics.push(diagnostic('API_TYPED_SCHEMA_SECRET_FIELD_UNDECLARED', bundle.file, `schema_bundle.schemas[${schema.id}].secret_fields`, `Secret field \`${secretField}\` must also be required or optional.`));
         }

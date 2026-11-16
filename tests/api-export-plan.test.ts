@@ -706,7 +706,7 @@ function loadCommittedContracts(): ApiContracts {
         ),
         'contracts/apis/money-api/credit-purchase.yaml'
       ),
-      ...['product-credentials.yaml','product-credentials-revoke.yaml','product-credentials-verify.yaml'].map(name => {
+      ...['product-credentials.yaml','product-credential-sessions.yaml','product-credentials-revoke.yaml','product-credentials-verify.yaml'].map(name => {
         const file=`contracts/apis/core-api/${name}`;
         return parseApiSchemaBundleContract(readFileSync(join(process.cwd(),file),'utf8'),file);
       }),

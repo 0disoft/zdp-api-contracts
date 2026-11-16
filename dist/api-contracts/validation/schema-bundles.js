@@ -10,7 +10,12 @@ export const ALLOWED_SECRET_MATERIAL_POLICIES = [
     'one_time_receipt_input_only_never_echo_or_persist_plaintext',
     'challenge_solution_input_only_never_echo_or_persist_plaintext',
     'verification_receipt_output_only_never_log_or_persist_plaintext',
-    'verification_receipt_input_only_never_echo_or_persist_plaintext'
+    'verification_receipt_input_only_never_echo_or_persist_plaintext',
+    'opaque_token_output_only_never_log_or_persist_plaintext'
+];
+export const ALLOWED_RESPONSE_SECRET_MATERIAL_POLICIES = [
+    'verification_receipt_output_only_never_log_or_persist_plaintext',
+    'opaque_token_output_only_never_log_or_persist_plaintext'
 ];
 export const REQUIRED_SCHEMA_BASE_REQUEST_METADATA = [
     'request_id',
@@ -163,10 +168,16 @@ export function validateSchemaDefinition(schemaBundle, schema, index, diagnostic
         'AuthSessionCurrentGetRequest',
         'OperatorSessionContextGetRequest',
         'AbuseHealthGetRequest',
-        'PasskeyLoginBeginRequest'
+        'PasskeyLoginBeginRequest',
+        'ProductCredentialRevokeRequest',
+        'AequivellEmptyRequest',
+        'AequivellReadEmptyRequest'
     ]);
     if (schema.requiredFields.length === 0 &&
-        !(schema.kind === 'request' && allowedEmptyRequestSchemas.has(schema.id))) {
+        !(schema.kind === 'request' && allowedEmptyRequestSchemas.has(schema.id)) &&
+        !(schema.kind === 'response' &&
+            (schema.id === 'ProductCredentialRevokeResponse' ||
+                schema.id === 'ProductCredentialSessionRevokeResponse'))) {
         diagnostics.push({
             code: 'API_SCHEMA_REQUIRED_FIELDS_EMPTY',
             file: schemaBundle.file,
@@ -192,10 +203,52 @@ export function validateSchemaDefinition(schemaBundle, schema, index, diagnostic
             });
         }
     }
+    for (const field of schema.conditionalSecretFields ?? []) {
+        if (!SCHEMA_FIELD_PATTERN.test(field)) {
+            diagnostics.push({
+                code: 'API_SCHEMA_CONDITIONAL_SECRET_FIELD_INVALID',
+                file: schemaBundle.file,
+                path: `${path}.conditional_secret_fields`,
+                message: `Schema \`${schema.id}\` conditional secret field \`${field}\` must be snake_case.`
+            });
+        }
+        if (!schema.optionalFields.includes(field) && !schema.requiredFields.includes(field)) {
+            diagnostics.push({
+                code: 'API_SCHEMA_CONDITIONAL_SECRET_FIELD_NOT_OPTIONAL',
+                file: schemaBundle.file,
+                path: `${path}.conditional_secret_fields`,
+                message: `Conditional secret field \`${field}\` must also be listed in optional_fields or required_fields for schema \`${schema.id}\`.`
+            });
+        }
+        if (schema.requiredFields.includes(field)) {
+            diagnostics.push({
+                code: 'API_SCHEMA_CONDITIONAL_SECRET_FIELD_REQUIRED',
+                file: schemaBundle.file,
+                path: `${path}.conditional_secret_fields`,
+                message: `Conditional secret field \`${field}\` must remain optional for schema \`${schema.id}\`.`
+            });
+        }
+        if (schema.kind !== 'response') {
+            diagnostics.push({
+                code: 'API_SCHEMA_CONDITIONAL_SECRET_FIELD_NON_RESPONSE',
+                file: schemaBundle.file,
+                path: `${path}.conditional_secret_fields`,
+                message: `Only response schemas may declare conditional secret fields; \`${schema.id}\` is a ${schema.kind} schema.`
+            });
+        }
+        if (schema.secretFields.includes(field)) {
+            diagnostics.push({
+                code: 'API_SCHEMA_CONDITIONAL_SECRET_FIELD_OVERLAP',
+                file: schemaBundle.file,
+                path: `${path}.conditional_secret_fields`,
+                message: `Field \`${field}\` must be declared as either required or conditional secret material, not both.`
+            });
+        }
+    }
     if (schema.carriesSecretMaterial) {
         if (schema.kind !== 'request' &&
-            schema.secretMaterialPolicy !==
-                'verification_receipt_output_only_never_log_or_persist_plaintext') {
+            (schema.secretMaterialPolicy === null ||
+                !includesValue(ALLOWED_RESPONSE_SECRET_MATERIAL_POLICIES, schema.secretMaterialPolicy))) {
             diagnostics.push({
                 code: 'API_SCHEMA_SECRET_MATERIAL_ON_NON_REQUEST',
                 file: schemaBundle.file,
@@ -212,7 +265,7 @@ export function validateSchemaDefinition(schemaBundle, schema, index, diagnostic
                 message: `Secret-carrying schema \`${schema.id}\` must declare a non-echoing secret material policy.`
             });
         }
-        if (schema.secretFields.length === 0) {
+        if (schema.secretFields.length === 0 && (schema.conditionalSecretFields ?? []).length === 0) {
             diagnostics.push({
                 code: 'API_SCHEMA_SECRET_FIELDS_MISSING',
                 file: schemaBundle.file,
@@ -230,6 +283,16 @@ export function validateSchemaDefinition(schemaBundle, schema, index, diagnostic
                 });
             }
         }
+    }
+    else if (schema.kind === 'response' &&
+        (schema.secretMaterialPolicy !== null || schema.secretFields.length > 0 ||
+            (schema.conditionalSecretFields ?? []).length > 0)) {
+        diagnostics.push({
+            code: 'API_SCHEMA_RESPONSE_SECRET_WITHOUT_MATERIAL',
+            file: schemaBundle.file,
+            path: `${path}.secret_material_policy`,
+            message: `Response schema \`${schema.id}\` must declare carries_secret_material when it declares a response secret policy or secret field.`
+        });
     }
     else if (schema.secretFields.length > 0) {
         diagnostics.push({

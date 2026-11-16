@@ -224,6 +224,9 @@ function buildSchemaModel(
     requiredFields: [...schema.requiredFields],
     optionalFields: [...schema.optionalFields],
     secretFields: [...schema.secretFields],
+    ...((schema.conditionalSecretFields ?? []).length > 0
+      ? { conditionalSecretFields: [...(schema.conditionalSecretFields ?? [])] }
+      : {}),
     sessionEffect: schema.sessionEffect
   };
 }

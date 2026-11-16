@@ -222,7 +222,9 @@ export function validateSchemaDefinition(
   if (
     schema.requiredFields.length === 0 &&
     !(schema.kind === 'request' && allowedEmptyRequestSchemas.has(schema.id)) &&
-    !(schema.kind === 'response' && schema.id === 'ProductCredentialRevokeResponse')
+    !(schema.kind === 'response' &&
+      (schema.id === 'ProductCredentialRevokeResponse' ||
+        schema.id === 'ProductCredentialSessionRevokeResponse'))
   ) {
     diagnostics.push({
       code: 'API_SCHEMA_REQUIRED_FIELDS_EMPTY',
@@ -248,6 +250,49 @@ export function validateSchemaDefinition(
         file: schemaBundle.file,
         path: `${path}.optional_fields`,
         message: `Schema \`${schema.id}\` field \`${field}\` must not be both required and optional.`
+      });
+    }
+  }
+
+  for (const field of schema.conditionalSecretFields ?? []) {
+    if (!SCHEMA_FIELD_PATTERN.test(field)) {
+      diagnostics.push({
+        code: 'API_SCHEMA_CONDITIONAL_SECRET_FIELD_INVALID',
+        file: schemaBundle.file,
+        path: `${path}.conditional_secret_fields`,
+        message: `Schema \`${schema.id}\` conditional secret field \`${field}\` must be snake_case.`
+      });
+    }
+    if (!schema.optionalFields.includes(field) && !schema.requiredFields.includes(field)) {
+      diagnostics.push({
+        code: 'API_SCHEMA_CONDITIONAL_SECRET_FIELD_NOT_OPTIONAL',
+        file: schemaBundle.file,
+        path: `${path}.conditional_secret_fields`,
+        message: `Conditional secret field \`${field}\` must also be listed in optional_fields or required_fields for schema \`${schema.id}\`.`
+      });
+    }
+    if (schema.requiredFields.includes(field)) {
+      diagnostics.push({
+        code: 'API_SCHEMA_CONDITIONAL_SECRET_FIELD_REQUIRED',
+        file: schemaBundle.file,
+        path: `${path}.conditional_secret_fields`,
+        message: `Conditional secret field \`${field}\` must remain optional for schema \`${schema.id}\`.`
+      });
+    }
+    if (schema.kind !== 'response') {
+      diagnostics.push({
+        code: 'API_SCHEMA_CONDITIONAL_SECRET_FIELD_NON_RESPONSE',
+        file: schemaBundle.file,
+        path: `${path}.conditional_secret_fields`,
+        message: `Only response schemas may declare conditional secret fields; \`${schema.id}\` is a ${schema.kind} schema.`
+      });
+    }
+    if (schema.secretFields.includes(field)) {
+      diagnostics.push({
+        code: 'API_SCHEMA_CONDITIONAL_SECRET_FIELD_OVERLAP',
+        file: schemaBundle.file,
+        path: `${path}.conditional_secret_fields`,
+        message: `Field \`${field}\` must be declared as either required or conditional secret material, not both.`
       });
     }
   }
@@ -281,7 +326,7 @@ export function validateSchemaDefinition(
       });
     }
 
-    if (schema.secretFields.length === 0) {
+    if (schema.secretFields.length === 0 && (schema.conditionalSecretFields ?? []).length === 0) {
       diagnostics.push({
         code: 'API_SCHEMA_SECRET_FIELDS_MISSING',
         file: schemaBundle.file,
@@ -302,7 +347,8 @@ export function validateSchemaDefinition(
     }
   } else if (
     schema.kind === 'response' &&
-    (schema.secretMaterialPolicy !== null || schema.secretFields.length > 0)
+    (schema.secretMaterialPolicy !== null || schema.secretFields.length > 0 ||
+      (schema.conditionalSecretFields ?? []).length > 0)
   ) {
     diagnostics.push({
       code: 'API_SCHEMA_RESPONSE_SECRET_WITHOUT_MATERIAL',

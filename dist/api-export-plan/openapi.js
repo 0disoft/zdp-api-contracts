@@ -167,7 +167,7 @@ function buildSchemaComponent(context) {
         .map(([field, property]) => {
         const schema = {
             ...propertyToOpenApiSchema(property),
-            ...(context.schema.secretFields.includes(field)
+            ...([...context.schema.secretFields, ...(context.schema.conditionalSecretFields ?? [])].includes(field)
                 ? context.schema.kind === 'request'
                     ? { writeOnly: true }
                     : { readOnly: true }

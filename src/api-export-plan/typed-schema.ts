@@ -252,7 +252,7 @@ function parseSchemaDefinition(
     ...schema.requiredFields,
     ...schema.optionalFields
   ]);
-  for (const secretField of schema.secretFields) {
+  for (const secretField of [...schema.secretFields, ...(schema.conditionalSecretFields ?? [])]) {
     if (!declaredFields.includes(secretField)) {
       diagnostics.push(
         diagnostic(

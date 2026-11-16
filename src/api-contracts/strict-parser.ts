@@ -169,6 +169,7 @@ const API_SCHEMA_DEFINITION_KEYS = [
   'required_fields',
   'optional_fields',
   'secret_fields',
+  'conditional_secret_fields',
   'properties',
   'request_headers'
 ] as const;
@@ -181,6 +182,8 @@ const SCHEMA_BUNDLE_COMPANION_ROOT_BY_FILE: Readonly<Record<string, string>> = {
   'contracts/apis/core-api/product-link.yaml': 'product_link_handoff',
   'contracts/apis/core-api/product-credentials.yaml':
     'product_credential_contract',
+  'contracts/apis/core-api/product-credential-sessions.yaml':
+    'product_credential_session_contract',
   'contracts/apis/core-api/product-credentials-revoke.yaml':
     'product_credential_revoke_contract',
   'contracts/apis/core-api/product-credentials-verify.yaml':

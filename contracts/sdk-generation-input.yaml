@@ -25,6 +25,7 @@ sdk_generation_input:
     - contracts/apis/core-api/operator-session-context.yaml
     - contracts/apis/core-api/product-link.yaml
     - contracts/apis/core-api/product-credentials.yaml
+    - contracts/apis/core-api/product-credential-sessions.yaml
     - contracts/apis/core-api/product-credentials-revoke.yaml
     - contracts/apis/core-api/product-credentials-verify.yaml
     - contracts/apis/core-api/referral.yaml

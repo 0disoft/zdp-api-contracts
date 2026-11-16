@@ -4,6 +4,8 @@
 
 - Aequivell 제품 자격 증명과 Money credits 계약 원천을 추가했다. 승인된 Core product-link만 S256 proof로 교환해 최대 900초 opaque bearer를 발급하고, revoke와 Money service-only verify를 분리했다. Money는 매 요청 Core verifier를 호출하며 quote·reserve·capture·release·status를 canonical ledger 위에 정의한다. 모든 route는 local/staging 기본 비활성, base URL 없음이며 grant·client·price seed와 live login·debit·deploy를 추가하지 않는다.
 
+- Aequivell product credential에 opt-in rotating session을 추가했다. issue의 `persist_session:true`만 새 refresh pair를 받고 opt-out 응답은 기존 필드 그대로다. `/product-credentials/refresh`와 `/product-credentials/session-revoke`는 exact body의 refresh token과 device만 받고 Edge signed transport를 재사용한다. refresh는 7일 이내·현재 consent 이내로 access/refresh hash를 함께 회전하며 reuse는 family revoke, 응답 유실은 자동 재시도 없이 re-link다. 계약 검증기는 opt-in 응답의 조건부 secret field를 명시적으로 검사한다.
+
 - OIDC client registry·product session·provider runtime 계약에 refresh token opt-in 필드를 추가했다. 기존 client는 `authorization_code`만 유지하고, registry `allowed_grant_types`에 `refresh_token`을 명시한 client만 12시간 이내 refresh token을 받는다. 0.52.0 YAML 생산자는 `docs/migrations/v0.52.0-to-v0.53.0.md`의 필수 필드를 추가해야 하며, 이 변경은 사용자 활성화나 npm 릴리스가 아니다.
 
 ## 0.52.0

@@ -11,7 +11,7 @@ Money mutation은 `contracts/apis/money-api/aequivell-credits.yaml`, read는
 ## Core 발급과 폐기
 
 `POST /v1/auth/product-credentials`는 승인되고 만료되지 않은 Core product-link challenge만 교환한다.
-요청 body는 다음 세 필드로 닫혀 있다.
+요청 body는 다음 세 필드와 선택적 `persist_session:boolean`으로 닫혀 있다. 생략 시 `false`다.
 
 ```json
 {
@@ -32,11 +32,37 @@ issue와 revoke는 기존 ProductLink Trusted Edge proof를 요구한다. 요청
 request ID, idempotency key, canonical body digest, timestamp와 key ID를 묶는다. Edge secret은 desktop에
 전달하지 않는다.
 
-응답은 `credential_ref`, `access_token`, `product_ref: aequivell`,
+기본 응답은 기존과 정확히 같은 `credential_ref`, `access_token`, `product_ref: aequivell`,
 `audience: aequivell-money`, `device_ref`, `scopes`, `expires_at`이다. `access_token`은 무작위 opaque
-bearer이며 DB에는 SHA-256 hash만 저장한다. 유효기간은 최대 900초이고 refresh는 이번 slice에 없다.
-만료되면 브라우저 re-link가 필요하다. challenge당 credential은 하나이며, 발급 응답이 유실되거나
-replay된 경우 plaintext token을 다시 만들지 않는다. 새 로그인으로 새 challenge를 시작해야 한다.
+bearer이며 DB에는 SHA-256 hash만 저장한다. 유효기간은 최대 900초다.
+
+`persist_session:true`인 opt-in 응답만 `refresh_token: pr1_<43 base64url>`과
+`refresh_expires_at` RFC3339를 추가한다. refresh token도 SHA-256 hash만 저장하며 refresh deadline은
+최대 7일이고 현재 Core consent를 넘을 수 없다. opt-out 응답은 필드 삭제 없이 기존 shape 그대로다.
+challenge당 credential은 하나이며, 발급 응답이 유실되거나 replay된 경우 plaintext token을 다시 만들지 않는다.
+
+## Refresh와 session revoke
+
+`POST /v1/auth/product-credentials/refresh`와
+`POST /v1/auth/product-credentials/session-revoke`는 모두 다음 두 필드만 받는다.
+
+```json
+{"refresh_token":"pr1_...","device_ref":"issued installation identity"}
+```
+
+두 route는 ProductLink proof로 exact body를 서명하며 caller `Authorization`, Cookie, Origin을 받지
+않는다. refresh token은 Core로만 전달되고 브라우저에 echo하거나 로그에 남기지 않는다.
+
+성공 refresh는 `credential_ref`, 새 `access_token`, product/audience/device, scopes, `expires_at`과
+새 `refresh_token`, `refresh_expires_at`를 반환한다. stable `credential_ref` family, product,
+audience, device, scopes는 유지하고 access/refresh 두 hash를 한 transaction에서 회전한다.
+사용된 refresh token이 다시 오면 family 전체를 revoke한다. refresh 응답이 유실된 경우 자동 재시도하지
+않고 브라우저 re-link로 복구한다.
+
+session-revoke는 current 또는 이미 사용된 refresh token으로 family를 terminal revoke하고 `200 {}`를
+반환한다. 같은 family의 terminal revoke replay는 성공으로 수렴하며 wrong token이나 다른 device는
+성공으로 숨기지 않는다. 기존 `/revoke`는 계속 현재 `pc1_` credential 전용이고 Money verifier도
+`pc1_` access token만 검증하며 모든 요청에서 현재 account/consent 권위를 다시 확인한다.
 
 `POST /v1/auth/product-credentials/revoke`는 Bearer opaque product token과 빈 JSON body `{}`를
 받는다. 성공 응답은 `200 {}`이며 현재 product credential만 폐기한다. Core session revoke로 확장하지 않는다.

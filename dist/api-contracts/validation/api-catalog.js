@@ -36,8 +36,17 @@ export const MUTATING_METHODS_REQUIRING_IDEMPOTENCY = [
     'DELETE'
 ];
 export const REQUIRED_MUTATION_IDEMPOTENCY_POLICY = 'required_idempotency_key';
+// POST is used for reads where the request body is the query. Only routes
+// that create or change durable work require a replay key.
+const POST_READ_WITHOUT_MUTATION_ROUTES = {
+    'core.internal.product_credentials.verify': '/v1/internal/product-credentials/verify',
+    'money.aequivell.entitlements.read': '/v1/products/aequivell/entitlements',
+    'money.aequivell.credits.balance.read': '/v1/products/aequivell/credits/balance',
+    'money.aequivell.credits.status.read': '/v1/products/aequivell/credits/status'
+};
 export const ALLOWED_CREDENTIAL_POLICIES = [
-    'no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload'
+    'no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload',
+    'signed_body_secret_material_only_no_logs_no_authorization_or_cookie_header_payload'
 ];
 export const REQUIRED_CREDENTIAL_POLICY_PARTS = [
     'no_refresh_token_plaintext',
@@ -226,7 +235,9 @@ export function validateRouteDefinition(route, index, contracts, schemaBundlesBy
     }
     if (includesValue(MUTATING_METHODS_REQUIRING_IDEMPOTENCY, route.method) &&
         route.idempotency !== REQUIRED_MUTATION_IDEMPOTENCY_POLICY &&
-        !isSingleUsePasskeyLoginRoute(route)) {
+        !isSingleUsePasskeyLoginRoute(route) &&
+        !(route.method === 'POST' && route.idempotency === 'not_required' &&
+            POST_READ_WITHOUT_MUTATION_ROUTES[route.operationId] === route.path)) {
         diagnostics.push({
             code: 'API_CATALOG_ROUTE_MUTATION_IDEMPOTENCY_NOT_REQUIRED',
             file: 'contracts/apis/catalog.yaml',
@@ -494,9 +505,12 @@ export function validateSecretMaterialDoesNotEcho(input) {
     if (!input.requestSchema.carriesSecretMaterial) {
         return;
     }
-    for (const secretField of input.requestSchema.secretFields) {
-        if (input.responseSchema.requiredFields.includes(secretField) ||
-            input.responseSchema.optionalFields.includes(secretField)) {
+    for (const secretField of [...input.requestSchema.secretFields,
+        ...(input.requestSchema.conditionalSecretFields ?? [])]) {
+        if (!input.responseSchema.secretFields.includes(secretField) &&
+            !(input.responseSchema.conditionalSecretFields ?? []).includes(secretField) &&
+            (input.responseSchema.requiredFields.includes(secretField) ||
+                input.responseSchema.optionalFields.includes(secretField))) {
             input.diagnostics.push({
                 code: 'API_CATALOG_ROUTE_SECRET_FIELD_ECHOED',
                 file: 'contracts/apis/catalog.yaml',

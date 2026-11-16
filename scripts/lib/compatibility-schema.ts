@@ -209,6 +209,22 @@ function compareSchema(
     },
     changes
   );
+  compareSetDelta(
+    base.conditionalSecretFields ?? [],
+    head.conditionalSecretFields ?? [],
+    `${schemaPath}.conditional_secret_fields`,
+    {
+      removedLevel: 'patch',
+      removedCode: 'API_COMPAT_SCHEMA_CONDITIONAL_SECRET_FIELD_REMOVED',
+      removedMessage: (value) =>
+        `Schema \`${base.id}\` no longer marks \`${value}\` as conditionally secret.`,
+      addedLevel: 'breaking',
+      addedCode: 'API_COMPAT_SCHEMA_CONDITIONAL_SECRET_FIELD_ADDED',
+      addedMessage: (value) =>
+        `Schema \`${base.id}\` newly marks \`${value}\` as conditionally secret.`
+    },
+    changes
+  );
 }
 
 function compareSchemaProperties(

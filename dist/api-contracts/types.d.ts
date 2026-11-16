@@ -542,6 +542,7 @@ export interface ApiSchemaDefinition {
     readonly requiredFields: readonly string[];
     readonly optionalFields: readonly string[];
     readonly secretFields: readonly string[];
+    readonly conditionalSecretFields?: readonly string[];
     readonly properties?: unknown;
     readonly requestHeaders?: readonly ApiRequestHeaderRule[];
 }
@@ -609,6 +610,7 @@ export interface ApiSchemaModel {
     readonly requiredFields: readonly string[];
     readonly optionalFields: readonly string[];
     readonly secretFields: readonly string[];
+    readonly conditionalSecretFields?: readonly string[];
     readonly sessionEffect: string | null;
 }
 //# sourceMappingURL=types.d.ts.map

@@ -1618,6 +1618,8 @@ describe('api contract checker', () => {
       'core.accounts.personal_scope.get_current',
       'core.accounts.orchid_visitor_access.change',
       'core.auth.product_credentials.create',
+      'core.auth.product_credentials.refresh',
+      'core.auth.product_credentials.session_revoke',
       'core.auth.product_credentials.revoke',
       'core.internal.product_credentials.verify',
       'money.aequivell.entitlements.read',
@@ -1663,8 +1665,10 @@ describe('api contract checker', () => {
           route.ownerBoundary === 'identity' &&
           route.requestIdRequired &&
           route.traceIdRequired &&
-          route.credentialPolicy ===
-            'no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload'
+          (route.credentialPolicy ===
+            'no_refresh_token_plaintext_no_provider_secret_no_authorization_or_cookie_header_payload' ||
+            route.credentialPolicy ===
+              'signed_body_secret_material_only_no_logs_no_authorization_or_cookie_header_payload')
       )
     ).toBe(true);
     expect(
@@ -2159,6 +2163,7 @@ describe('api contract checker', () => {
       'contracts/apis/core-api/operator-session-context.yaml',
       'contracts/apis/core-api/orchid-visitor-access.yaml',
       'contracts/apis/core-api/passkey-login.yaml',
+      'contracts/apis/core-api/product-credential-sessions.yaml',
       'contracts/apis/core-api/product-credentials-revoke.yaml',
       'contracts/apis/core-api/product-credentials-verify.yaml',
       'contracts/apis/core-api/product-credentials.yaml',
@@ -2522,6 +2527,36 @@ describe('api contract checker', () => {
     );
   });
 
+  it('requires conditional refresh fields to stay optional secrets on responses', () => {
+    const contracts = loadCommittedContracts();
+    const file = 'contracts/apis/core-api/product-credentials.yaml';
+    for (const [change, code] of [
+      [(schema: ApiSchemaBundleContract['schemas'][number]) => ({
+        ...schema,
+        optionalFields: schema.optionalFields.filter((field) => field !== 'refresh_token')
+      }), 'API_SCHEMA_CONDITIONAL_SECRET_FIELD_NOT_OPTIONAL'],
+      [(schema: ApiSchemaBundleContract['schemas'][number]) => {
+        const { conditionalSecretFields: _conditional, ...rest } = schema;
+        return { ...rest, secretFields: [] };
+      }, 'API_SCHEMA_SECRET_FIELDS_MISSING'],
+      [(schema: ApiSchemaBundleContract['schemas'][number]) => ({
+        ...schema,
+        requiredFields: [...schema.requiredFields, 'refresh_token']
+      }), 'API_SCHEMA_CONDITIONAL_SECRET_FIELD_REQUIRED']
+    ] as const) {
+      const result = validateApiContracts({
+        ...contracts,
+        schemaBundles: contracts.schemaBundles.map((bundle) => bundle.file !== file ? bundle : {
+          ...bundle,
+          schemas: bundle.schemas.map((schema) => schema.id !== 'ProductCredentialIssueResponse'
+            ? schema : change(schema)
+          )
+        })
+      });
+      expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain(code);
+    }
+  });
+
   it('accumulates load errors across contract files', async () => {
     const root = mkdtempSync(join(tmpdir(), 'zdp-api-contracts-'));
     const contractsRoot = join(root, 'contracts');
@@ -2879,6 +2914,13 @@ function loadCommittedContracts(): ApiContracts {
       parseApiSchemaBundleContract(
         readFileSync(join(process.cwd(), 'contracts/apis/core-api/product-credentials.yaml'), 'utf8'),
         'contracts/apis/core-api/product-credentials.yaml'
+      ),
+      parseApiSchemaBundleContract(
+        readFileSync(
+          join(process.cwd(), 'contracts/apis/core-api/product-credential-sessions.yaml'),
+          'utf8'
+        ),
+        'contracts/apis/core-api/product-credential-sessions.yaml'
       ),
       parseApiSchemaBundleContract(
         readFileSync(
