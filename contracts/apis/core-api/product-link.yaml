@@ -100,6 +100,23 @@ schema_bundle:
         - verification_uri
         - expires_at
         - poll_interval_seconds
+    - id: ProductLinkChallengeReviewRequest
+      kind: request
+      carries_secret_material: false
+      required_fields:
+        - challenge_ref
+    - id: ProductLinkChallengeReviewResponse
+      kind: response
+      carries_secret_material: false
+      session_effect: none
+      required_fields:
+        - challenge_ref
+        - product_ref
+        - requested_scope_refs
+        - verification_uri
+        - state
+        - issued_at
+        - expires_at
     - id: ProductLinkChallengeCompleteRequest
       kind: request
       carries_secret_material: false
